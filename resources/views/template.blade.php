@@ -43,6 +43,7 @@
             <ul class="dropdown-menu">
               <li><a class="dropdown-item" href="{{ url('venda/listar') }}">Venda</a></li>
               <li><a class="dropdown-item" href="{{ url('contas_receber/listar') }}">Contas a receber</a></li>
+              <li><a class="dropdown-item" href="{{ url('email/listar') }}">E-mails enviados</a></li>
             </ul>
           </li>
           <li class="nav-item dropdown">
@@ -116,6 +117,39 @@
             escondido.value = valor;
             escondido.dispatchEvent(new Event('change'));
         });
+    });
+
+    // Máscara de CPF/CNPJ: até 11 dígitos vira CPF (000.000.000-00),
+    // a partir de 12 dígitos vira CNPJ (00.000.000/0000-00)
+    function mascararDocumento(valor) {
+        let d = valor.replace(/\D/g, '').slice(0, 14);
+        if (d.length <= 11) {
+            return d.replace(/(\d{3})(\d)/, '$1.$2')
+                    .replace(/(\d{3})(\d)/, '$1.$2')
+                    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        }
+        return d.replace(/^(\d{2})(\d)/, '$1.$2')
+                .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+                .replace(/\.(\d{3})(\d)/, '.$1/$2')
+                .replace(/(\d{4})(\d)/, '$1-$2');
+    }
+
+    // Máscara de telefone: fixo (67) 3333-1111 ou celular (67) 99999-8888
+    function mascararTelefone(valor) {
+        let d = valor.replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 2) return d.length ? '(' + d : '';
+        if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+        if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+        return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    }
+
+    document.querySelectorAll('.mascara-documento').forEach(campo => {
+        campo.value = mascararDocumento(campo.value);
+        campo.addEventListener('input', () => campo.value = mascararDocumento(campo.value));
+    });
+    document.querySelectorAll('.mascara-telefone').forEach(campo => {
+        campo.value = mascararTelefone(campo.value);
+        campo.addEventListener('input', () => campo.value = mascararTelefone(campo.value));
     });
   </script>
   @yield('scripts')

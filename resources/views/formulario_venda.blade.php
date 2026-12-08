@@ -6,22 +6,16 @@
 
 <form action='{{ url("venda/salvar") }}' method='POST'>
     @csrf
+    {{-- o ID é preenchido automaticamente pelo banco --}}
+    <input type="hidden" name="id" value='{{ $venda->id }}'>
     <div class='row'>
-        <div class="col-md-2 mb-3">
-            <label class="form-label">ID</label>
-            <input readonly type="text" class="form-control" name="id" value='{{ $venda->id }}'>
-        </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-md-6 mb-3">
             <label for="documento" class="form-label">Documento</label>
             <input type="text" class="form-control @error('documento') is-invalid @enderror" id="documento" name="documento" value='{{ old("documento", $venda->documento) }}' placeholder="Nº da nota ou pedido">
         </div>
-        <div class="col-md-3 mb-3">
+        <div class="col-md-6 mb-3">
             <label for="data" class="form-label">Data</label>
             <input type="date" class="form-control @error('data') is-invalid @enderror" id="data" name="data" value='{{ old("data", $venda->data->format("Y-m-d")) }}'>
-        </div>
-        <div class="col-md-3 mb-3">
-            <label class="form-label">Valor</label>
-            <input readonly type="text" class="form-control" value='R$ {{ number_format($venda->valor, 2, ",", ".") }}'>
         </div>
     </div>
     <div class='row'>

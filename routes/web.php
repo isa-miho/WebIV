@@ -5,6 +5,7 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ContaPagarController;
 use App\Http\Controllers\ContaReceberController;
+use App\Http\Controllers\EmailEnviadoController;
 use App\Http\Controllers\FormaPagamentoController;
 use App\Http\Controllers\FornecedorController;
 use App\Http\Controllers\ProdutoController;
@@ -104,6 +105,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/venda/item/excluir/{id}', [VendaController::class, 'excluirItem']);
     Route::get('/venda/finalizar/{id}',    [VendaController::class, 'finalizar']);
     Route::get('/venda/pdf/{id}',          [VendaController::class, 'pdf']);
+
+    Route::get('/email/listar',   [EmailEnviadoController::class, 'listar']);
+    Route::get('/email/ver/{id}', [EmailEnviadoController::class, 'ver']);
 
     Route::get('/contas_receber/listar',        [ContaReceberController::class, 'listar']);
     Route::get('/contas_receber/baixa/{id}',    [ContaReceberController::class, 'baixa']);

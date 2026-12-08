@@ -39,13 +39,23 @@
             <select class='form-select' name="produto_id" id="produto_id">
                 <option value="">Selecione o produto...</option>
                 @foreach($produtos as $produto)
-                    <option value="{{ $produto->id }}" {{ $produto->id == old('produto_id', $item->produto_id) ? 'selected' : '' }}>{{ $produto->descricao }} - R$ {{ number_format($produto->valor_venda, 2, ',', '.') }} (estoque: {{ $produto->quantidade_estoque }})</option>
+                    @php
+                        // ao editar um item, a quantidade dele volta a ficar disponível
+                        $disponivel = $produto->quantidade_estoque + ($produto->id == $item->produto_id ? $item->quantidade : 0);
+                    @endphp
+                    <option value="{{ $produto->id }}" data-disponivel="{{ $disponivel }}"
+                        {{ $produto->id == old('produto_id', $item->produto_id) ? 'selected' : '' }}
+                        {{ $disponivel <= 0 ? 'disabled' : '' }}>
+                        {{ $produto->descricao }} - R$ {{ number_format($produto->valor_venda, 2, ',', '.') }}
+                        {{ $disponivel <= 0 ? '(sem estoque)' : '(disponível: '.$disponivel.')' }}
+                    </option>
                 @endforeach
             </select>
         </div>
         <div class="col-md-2 mb-2">
             <label for="quantidade" class="form-label">Quantidade</label>
             <input type="number" min="1" class="form-control" id="quantidade" name="quantidade" value="{{ old('quantidade', $item->quantidade) }}">
+            <div class="form-text" id="disponivel"></div>
         </div>
         <div class="col-md-2 mb-2">
             <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-lg"></i> {{ $item->id == 0 ? 'Adicionar' : 'Salvar' }}</button>
@@ -114,3 +124,34 @@
 </table>
 @endsection
 
+@section('scripts')
+<script>
+    // A quantidade não pode passar do que há em estoque para o produto escolhido
+    let produto = document.getElementById('produto_id');
+    let quantidade = document.getElementById('quantidade');
+    let aviso = document.getElementById('disponivel');
+
+    function limitarQuantidade() {
+        let opcao = produto.selectedOptions[0];
+        if (!opcao || !opcao.value) {
+            quantidade.removeAttribute('max');
+            aviso.textContent = '';
+            return;
+        }
+        let disponivel = parseInt(opcao.dataset.disponivel);
+        quantidade.max = disponivel;
+        aviso.textContent = 'Disponível em estoque: ' + disponivel;
+        if (parseInt(quantidade.value) > disponivel) {
+            quantidade.setCustomValidity('Só há ' + disponivel + ' em estoque.');
+        } else {
+            quantidade.setCustomValidity('');
+        }
+    }
+
+    if (produto) {
+        produto.addEventListener('change', limitarQuantidade);
+        quantidade.addEventListener('input', limitarQuantidade);
+        limitarQuantidade();
+    }
+</script>
+@endsection

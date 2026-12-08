@@ -6,6 +6,7 @@ use App\Http\Requests\ItemVendaRequest;
 use App\Http\Requests\VendaRequest;
 use App\Mail\VendaRealizada;
 use App\Models\Cliente;
+use App\Models\EmailEnviado;
 use App\Models\FormaPagamento;
 use App\Models\Produto;
 use App\Models\Venda;
@@ -13,6 +14,7 @@ use App\Models\VendaItem;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 // Venda: cada item dá BAIXA no estoque. O valor unitário é o valor de venda do produto.
 // As contas a receber são geradas de novo sempre que o total muda.
@@ -144,6 +146,14 @@ class VendaController extends Controller
                 Produto::where('id', $produto_id)->increment('quantidade_estoque', $quantidade);
             }
 
+            // segunda conferência: se algum estoque ficou negativo, desfaz tudo
+            $negativo = Produto::whereIn('id', array_keys($variacao))->where('quantidade_estoque', '<', 0)->first();
+            if ($negativo) {
+                throw ValidationException::withMessages([
+                    'quantidade' => "Estoque insuficiente de {$negativo->descricao}.",
+                ]);
+            }
+
             $produto = Produto::find($request->produto_id);
             $item->venda_id = $venda->id;
             $item->produto_id = $produto->id;
@@ -186,13 +196,29 @@ class VendaController extends Controller
             return redirect('venda/itens/'.$id)->with('erro', 'Adicione pelo menos um produto antes de finalizar a venda.');
         }
 
+        $email = new VendaRealizada($venda);
+
+        // guarda uma cópia do e-mail para mostrar na tela "E-mails enviados"
+        $registro = new EmailEnviado();
+        $registro->venda_id = $venda->id;
+        $registro->destinatario = $venda->cliente->email;
+        $registro->assunto = "Sua compra {$venda->documento}";
+        $registro->corpo = $email->render();
+        $registro->enviado_em = now();
+
         try {
-            Mail::to($venda->cliente->email)->send(new VendaRealizada($venda));
+            Mail::to($venda->cliente->email)->send($email);
         } catch (\Exception $e) {
             report($e);
+            $registro->situacao = 'falhou';
+            $registro->erro = $e->getMessage();
+            $registro->save();
             return redirect('venda/listar')->with('erro',
                 "A venda {$venda->documento} foi salva, mas o e-mail não pôde ser enviado: " . $e->getMessage());
         }
+
+        $registro->situacao = 'enviado';
+        $registro->save();
 
         return redirect('venda/listar')->with('mensagem',
             "Venda {$venda->documento} finalizada. E-mail enviado para {$venda->cliente->email}.");

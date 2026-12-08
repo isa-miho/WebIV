@@ -20,7 +20,7 @@
         </div>
         <div class="col-md-4 mb-3">
             <label for="documento" class="form-label">Documento (CNPJ ou CPF)</label>
-            <input type="text" class="form-control @error('documento') is-invalid @enderror" id="documento" name="documento" value='{{ old("documento", $fornecedor->documento) }}'>
+            <input type="text" class="form-control mascara-documento @error('documento') is-invalid @enderror" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" id="documento" name="documento" value='{{ old("documento", $fornecedor->documento) }}'>
         </div>
     </div>
     <div class='row'>
@@ -30,7 +30,7 @@
         </div>
         <div class="col-md-4 mb-3">
             <label for="telefone" class="form-label">Telefone</label>
-            <input type="text" class="form-control" id="telefone" name="telefone" value='{{ old("telefone", $fornecedor->telefone) }}'>
+            <input type="text" class="form-control mascara-telefone @error('telefone') is-invalid @enderror" inputmode="numeric" maxlength="15" placeholder="(67) 99999-9999" id="telefone" name="telefone" value='{{ old("telefone", $fornecedor->telefone) }}'>
         </div>
         <div class="col-md-4 mb-3">
             <label for="endereco" class="form-label">Endereço</label>
